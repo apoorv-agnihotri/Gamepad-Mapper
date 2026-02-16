@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gamepad Axis Inverter</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Space+Grotesk:wght@500;700&display=swap');
+
+    :root {
+      --bg:      #F3F0E9;
+      --primary: #FF5A5F;
+      --blue:    #4FB3FF;
+      --yellow:  #FFD166;
+      --green:   #06D6A0;
+      --text:    #2D3436;
+      --border:  #2D3436;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      background-image: radial-gradient(rgba(0,0,0,0.07) 1px, transparent 1px);
+      background-size: 22px 22px;
+      font-family: 'Outfit', sans-serif;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 680px;
+      background: #fff;
+      border: 3px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 6px 6px 0 var(--border);
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 22px;
+      border-bottom: 3px solid var(--border);
+      background: #fff;
+    }
+    .logo {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-dot {
+      width: 22px; height: 22px;
+      background: var(--primary);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+    }
+    .badge {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 5px 13px;
+      border: 2px solid var(--border);
+      border-radius: 99px;
+      box-shadow: 2px 2px 0 var(--border);
+      background: #ddd;
+      color: #888;
+      white-space: nowrap;
+      transition: background 0.3s, color 0.3s;
+    }
+    .badge.on { background: var(--green); color: var(--text); }
+
+    /* ── Body row ── */
+    .body {
+      display: flex;
+    }
+
+    /* ── Controller visualizer ── */
+    .visualizer {
+      flex: 0 0 320px;
+      padding: 22px 24px 18px;
+      background: linear-gradient(160deg, #f5f5f5, #e8e8e8);
+      border-right: 3px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      overflow: hidden;
+    }
+
+    .ctrl {
+      position: relative;
+      width: 272px;
+      height: 160px;
+      flex-shrink: 0;
+    }
+    .ctrl-body {
+      position: absolute;
+      inset: 0;
+      background: #CFCFCF;
+      border: 3px solid var(--border);
+      border-radius: 58px;
+      box-shadow: inset 0 -5px 0 rgba(0,0,0,0.13);
+    }
+    .stud {
+      position: absolute;
+      width: 12px; height: 12px;
+      background: #BCBCBC;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
+    }
+    .stick {
+      position: absolute;
+      width: 34px; height: 34px;
+      background: #2D3436;
+      border: 3px solid #111;
+      border-radius: 50%;
+      box-shadow: inset 0 3px 5px rgba(255,255,255,0.08), 0 3px 0 #111;
+      transition: transform 0.08s;
+      z-index: 2;
+    }
+    .stick::after {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border: 1.5px solid rgba(255,255,255,0.15);
+      border-radius: 50%;
+    }
+    .stick-l { top: 36px; left: 28px; }
+    .stick-r { bottom: 28px; right: 72px; }
+
+    /* spinning dashed ring — perfectly centered over left stick
+       stick: top:36 left:28 size:34  → center: (45, 53)
+       ring size: 46px  → top: 53-23=30  left: 45-23=22          */
+    .ring {
+      position: absolute;
+      width: 46px; height: 46px;
+      top: 30px; left: 22px;
+      border: 2.5px dashed var(--primary);
+      border-radius: 50%;
+      pointer-events: none;
+      animation: spin 7s linear infinite;
+      z-index: 3;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ABXY */
+    .face-btns {
+      position: absolute;
+      top: 24px; right: 20px;
+      width: 72px; height: 72px;
+    }
+    .fb {
+      position: absolute;
+      width: 24px; height: 24px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      box-shadow: 0 3px 0 var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 0.58rem;
+    }
+    .fb-y { background: var(--yellow); top: 0;    left: 24px; }
+    .fb-x { background: var(--blue);   top: 24px; left: 0;    }
+    .fb-b { background: var(--primary);top: 24px; left: 48px; }
+    .fb-a { background: var(--green);  top: 48px; left: 24px; }
+
+    /* pressed state — pushes button down like a real keypress */
+    .fb.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 0px 0 var(--border);
+      filter: brightness(0.82);
+    }
+
+    /* D-pad pressed */
+    .dc.pressed {
+      background: #555;
+    }
+
+    /* D-pad */
+    .dpad {
+      position: absolute;
+      bottom: 28px; left: 90px;
+      display: grid;
+      grid-template-columns: 16px 16px 16px;
+      grid-template-rows: 16px 16px 16px;
+    }
+    .dc {
+      background: #ABABAB;
+      border: 2px solid var(--border);
+    }
+    .dc-top    { grid-column:2; grid-row:1; border-radius:4px 4px 0 0; }
+    .dc-left   { grid-column:1; grid-row:2; border-radius:4px 0 0 4px; }
+    .dc-center { grid-column:2; grid-row:2; }
+    .dc-right  { grid-column:3; grid-row:2; border-radius:0 4px 4px 0; }
+    .dc-bottom { grid-column:2; grid-row:3; border-radius:0 0 4px 4px; }
+
+    /* axis status dots below controller */
+    .axis-status {
+      display: flex;
+      gap: 6px;
+      flex-wrap: nowrap;
+      justify-content: center;
+      width: 100%;
+    }
+    .ax-dot {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.55rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border: 2px solid var(--border);
+      border-radius: 99px;
+      background: #e0e0e0;
+      color: #aaa;
+      white-space: nowrap;
+      transition: background 0.2s, color 0.2s;
+    }
+    .ax-dot.on { background: var(--primary); color: #fff; }
+
+    /* ── Settings panel ── */
+    .settings {
+      flex: 1;
+      padding: 20px 18px;
+      background: #F9F8F4;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .sec-label {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.6rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+      opacity: 0.4;
+      margin-bottom: 10px;
+    }
+
+    /* 2-column axis grid */
+    .axes-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .axis-col {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 3px 3px 0 var(--border);
+    }
+    .axis-col-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #eee;
+      color: var(--text);
+    }
+
+    .tog-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .tog-row:last-child { margin-bottom: 0; }
+    .tog-label { line-height: 1.3; }
+
+    .tog {
+      width: 40px; height: 22px;
+      background: #CCC;
+      border: 2px solid var(--border);
+      border-radius: 99px;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.22s;
+      margin-left: 8px;
+    }
+    .tog.on { background: var(--green); }
+    .tog-knob {
+      position: absolute;
+      width: 14px; height: 14px;
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 50%;
+      top: 2px; left: 2px;
+      transition: left 0.22s;
+    }
+    .tog.on .tog-knob { left: 20px; }
+
+    /* Sliders */
+    .slider-block { }
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+    .slider-val { color: var(--primary); }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #e0e0e0;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px;
+      background: var(--primary);
+      border: 2px solid var(--border);
+      border-radius: 5px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--border);
+    }
+
+    /* ── Footer ── */
+    .footer {
+      padding: 12px;
+      background: var(--yellow);
+      border-top: 3px solid var(--border);
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.8px;
+      transition: background 0.3s, color 0.3s;
+    }
+    .footer.off { background: #ddd; color: #888; }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="logo">
+      <div class="logo-dot"></div>
+      Gamepad Axis Inverter
+    </div>
+    <div class="badge" id="badge">● NO CONTROLLER</div>
+  </header>
+
+  <!-- Body -->
+  <div class="body">
+
+    <!-- Controller visual -->
+    <div class="visualizer">
+      <div class="ctrl">
+        <div class="ctrl-body"></div>
+
+        <!-- studs -->
+        <div class="stud" style="top:10px; left:88px"></div>
+        <div class="stud" style="top:10px; left:108px"></div>
+        <div class="stud" style="top:10px; right:88px"></div>
+        <div class="stud" style="top:10px; right:108px"></div>
+
+        <div class="ring"></div>
+        <div class="stick stick-l" id="stickL"></div>
+        <div class="stick stick-r" id="stickR"></div>
+
+        <div class="face-btns">
+          <div class="fb fb-y" id="btnY">Y</div>
+          <div class="fb fb-x" id="btnX">X</div>
+          <div class="fb fb-b" id="btnB">B</div>
+          <div class="fb fb-a" id="btnA">A</div>
+        </div>
+
+        <div class="dpad">
+          <div></div><div class="dc dc-top"    id="dpUp"></div>   <div></div>
+          <div class="dc dc-left"   id="dpLeft"></div><div class="dc dc-center"></div><div class="dc dc-right" id="dpRight"></div>
+          <div></div><div class="dc dc-bottom" id="dpDown"></div> <div></div>
+        </div>
+      </div>
+
+      <!-- Active axis dots -->
+      <div class="axis-status">
+        <div class="ax-dot" id="dotLY">L Up-Down</div>
+        <div class="ax-dot" id="dotLX">L Left-Right</div>
+        <div class="ax-dot" id="dotRY">R Up-Down</div>
+        <div class="ax-dot" id="dotRX">R Left-Right</div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="settings">
+
+      <!-- Invert axes — 2 columns -->
+      <div>
+        <div class="sec-label">Invert Axes</div>
+        <div class="axes-grid">
+
+          <!-- Left Stick -->
+          <div class="axis-col">
+            <div class="axis-col-title">Left Stick</div>
+            <div class="tog-row">
+              <span class="tog-label">Up-Down<br>(Y Axis)</span>
+              <div class="tog" id="togLY">
+                <div class="tog-knob"></div>
+              </div>
+            </div>
+            <div class="tog-row">
+              <span class="tog-label">Left-Right<br>(X Axis)</span>
+              <div class="tog" id="togLX">
+                <div class="tog-knob"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Stick -->
+          <div class="axis-col">
+            <div class="axis-col-title">Right Stick</div>
+            <div class="tog-row">
+              <span class="tog-label">Up-Down<br>(Y Axis)</span>
+              <div class="tog" id="togRY">
+                <div class="tog-knob"></div>
+              </div>
+            </div>
+            <div class="tog-row">
+              <span class="tog-label">Left-Right<br>(X Axis)</span>
+              <div class="tog" id="togRX">
+                <div class="tog-knob"></div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Deadzone -->
+      <div class="slider-block">
+        <div class="sec-label">Deadzone</div>
+        <div class="slider-top">
+          <span>Dead Zone</span>
+          <span class="slider-val" id="dzVal">12%</span>
+        </div>
+        <input type="range" id="dzSlider" min="0" max="30" value="12">
+      </div>
+
+      <!-- Sensitivity -->
+      <div class="slider-block">
+        <div class="sec-label">Sensitivity</div>
+        <div class="slider-top">
+          <span>Sensitivity</span>
+          <span class="slider-val" id="sensVal">1.0×</span>
+        </div>
+        <input type="range" id="sensSlider" min="1" max="20" value="10">
+      </div>
+
+    </div>
+  </div>
+
+  <div class="footer" id="footer">AXIS INVERT ACTIVE</div>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
