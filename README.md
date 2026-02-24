@@ -1,4 +1,6 @@
-# Gamepad Axis Inverter — Chrome Extension
+# Gamepad Axis — Chrome Extension
+
+![Extension popup showing controller connected with axis controls](controller.png)
 
 A Chrome extension that fixes inverted gamepad stick axes directly in the browser. Built as a workaround for a known macOS bug where controllers report incorrect Y-axis polarity through the browser Gamepad API.
 
@@ -56,7 +58,6 @@ Click the puzzle icon in the Chrome toolbar → pin **Gamepad Axis Inverter** so
 3. Click the extension icon in the toolbar
 4. The popup shows live controller status and stick visualisation
 
-![Extension popup showing controller connected with axis controls](controller.png)
 
 5. Toggle the axes that are inverted on your controller — changes apply immediately, no reload needed
 
